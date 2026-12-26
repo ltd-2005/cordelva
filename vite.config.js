@@ -13,7 +13,7 @@ const html = (slug) => { const [title, body, desc] = PAGES[slug]; return `<!DOCT
 <script>document.documentElement.className='js';</script>
 <style>html{background:#27221a}#boot{position:fixed;inset:0;right:14px;z-index:150;background:#27221a;color:#fcf6ec;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 18px;font:500 14vw/.9 'Archivo Variable',Arial,sans-serif;letter-spacing:-.05em}#boot span{opacity:0;transition:opacity .4s}#boot.f span{opacity:1}.no-js #boot{display:none}</style>
 </head><body><div id="boot" aria-hidden="true"><span>Cordelva</span><span id="pct">0</span></div>
-${shell()}<div id="page"><main data-page="${slug}">${body()}</main><div class="seal" aria-hidden="true">${'<span>Tear here</span>'.repeat(3)}</div><div class="tear" aria-hidden="true"></div></div>${foot()}
+${shell()}<div id="page"><div id="tone" aria-hidden="true"></div><main data-page="${slug}">${body()}</main><div class="seal" aria-hidden="true">${'<span>Tear here</span>'.repeat(3)}</div><div class="tear" aria-hidden="true"></div></div>${foot()}
 <script type="module" src="/src/main.js"></script></body></html>`; };
 const slugs = Object.keys(PAGES), tmp = path.resolve('.pages');
 fs.mkdirSync(tmp, { recursive: true }); slugs.forEach((s) => fs.writeFileSync(path.join(tmp, s + '.html'), html(s)));

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 
 /* One WebGL context for the whole site. Each stage owns a plain canvas and receives finished frames. */
-const Q = [{ dpr: 0.8, shadow: 1024 }, { dpr: 1.25, shadow: 1024 }, { dpr: 1.75, shadow: 2048 }, { dpr: 2, shadow: 2048 }];
+const Q = [{ dpr: 0.8, shadow: 1024 }, { dpr: 1.25, shadow: 1024 }, { dpr: 1.75, shadow: 1536 }, { dpr: 2, shadow: 2048 }];
 const forced = new URLSearchParams(location.search).get('quality');
 const still = new URLSearchParams(location.search).has('still'); // QA: draw only when asked
 export const pointer = { x: 0, y: 0, tx: 0, ty: 0, moved: 0 };

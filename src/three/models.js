@@ -9,12 +9,13 @@ export const shade = (o) => { o.traverse((m) => { if (m.isMesh && !m.userData.no
 
 /* Sachet: two film panels sharing a crimped seal at each end. */
 export const SW = 0.62, SH = 0.95;
-function sachetGeo(torn) {
-  const nx = 72, ny = 132, pos = [], uv = [], idx = [], f = fbm(torn ? 77 : 55, 6, 3), seal = 0.066;
+function sachetGeo(torn, lite) {
+  // the crimped ends keep their fine rows; the smooth middle needs far fewer
+  const nx = lite ? 30 : 56, end = [...Array(9).keys()].map((k) => k / 132), mid = lite ? 38 : 84, rows = [...end, ...Array.from({ length: mid - 1 }, (_, k) => 8 / 132 + ((k + 1) / mid) * (116 / 132)), ...end.map((v) => 1 - v).reverse()], ny = rows.length - 1, pos = [], uv = [], idx = [], f = fbm(torn ? 77 : 55, 6, 3), seal = 0.066;
   for (const side of [1, -1]) {
     const base = pos.length / 3;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const u = i / nx, v = j / ny, a = u * 2 - 1, d = Math.min(v, 1 - v);
+      const u = i / nx, v = rows[j], a = u * 2 - 1, d = Math.min(v, 1 - v);
       const open = sm(seal, 0.34, d), across = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(a), 2.6)), 0.62);
       let z = 0.075 * Math.pow(open, 0.72) * across;
       const pull = sm(seal, seal + 0.02, d) * (1 - sm(0.1, 0.36, d)); // gathers running out of the seal
@@ -32,7 +33,7 @@ function sachetGeo(torn) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 export const sachetMat = (id) => once('sm' + id, () => { const a = T.packArt(id, 'sachet'); return new THREE.MeshPhysicalMaterial({ map: a.map, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, normalMap: T.film(), normalScale: V2(0.5, 0.5), clearcoat: 0.35, clearcoatRoughness: 0.42, envMapIntensity: 1.15 }); });
-export function sachet(id, torn = false) { const m = new THREE.Mesh(once('sg' + torn, () => sachetGeo(torn)), sachetMat(id)); const g = new THREE.Group(); g.add(m); g.userData.film = m; return shade(g); }
+export function sachet(id, torn = false, lite = false) { const m = new THREE.Mesh(once('sg' + torn + lite, () => sachetGeo(torn, lite)), sachetMat(id)); const g = new THREE.Group(); g.add(m); g.userData.film = m; return shade(g); }
 
 /* Rigid lift-off box: a tray full of sachets and a printed lid. */
 export const BW = 1, BH = 1.3, BD = 0.47;
@@ -43,9 +44,9 @@ const boxMats = (id) => once('bm' + id, () => {
 const inner = () => once('inner', () => new THREE.MeshStandardMaterial({ color: '#e8d9bd', roughness: 0.88, normalMap: T.board(), normalScale: V2(0.3, 0.3) }));
 export function box(id, { filled = false } = {}) {
   const g = new THREE.Group(), lidH = filled ? BH * 0.62 : BH, lid = new THREE.Group();
-  if (!filled) lid.add(new THREE.Mesh(once('bg', () => new RoundedBoxGeometry(BW, BH, BD, 3, 0.012)), boxMats(id)));
+  if (!filled) lid.add(new THREE.Mesh(once('bg', () => new RoundedBoxGeometry(BW, BH, BD, 2, 0.012)), boxMats(id)));
   else {
-    const t = 0.016, P = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, 0.006), m); q.position.set(x, y, z); return q; };
+    const t = 0.016, P = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, 0.006), m); q.position.set(x, y, z); return q; };
     // lid: four printed walls and a roof, each cropped from the full artwork
     const M = boxMats(id), crop = (m, a, b) => { const k = m.clone(); ['map', 'roughnessMap', 'metalnessMap'].forEach((n) => { k[n] = m[n].clone(); k[n].repeat.set(1, b - a); k[n].offset.set(0, a); k[n].needsUpdate = true; }); return k; };
     const F = crop(M[4], 1 - 0.62, 1), S = crop(M[0], 1 - 0.62, 1), y = 0, W = inner();
@@ -54,7 +55,7 @@ export function box(id, { filled = false } = {}) {
     tray.add(P(w, th, t, 0, 0, d / 2, Fb), P(w, th, t, 0, 0, -d / 2, Fb), P(t, th, d, -w / 2, 0, 0, Sb), P(t, th, d, w / 2, 0, 0, Sb), P(w, t, d, 0, -th / 2, 0, W), P(w - 0.04, th * 0.96, 0.008, 0, 0, d / 2 - 0.02, W), P(w - 0.04, th * 0.96, 0.008, 0, 0, -d / 2 + 0.02, W));
     tray.position.y = -BH / 2 + th / 2; lid.position.y = BH / 2 - lidH / 2; g.add(tray);
     const inside = new THREE.Group(); const ids = ['alba', 'cumbre', 'niebla', 'vela'];
-    for (let c = 0; c < 2; c++) for (let r = 0; r < 4; r++) { const s = sachet(ids[(r + c * 2) % 4]); s.scale.setScalar(0.72); s.position.set((c - 0.5) * 0.455, -0.17 + (r % 2) * 0.012, (r - 1.5) * 0.094); s.rotation.y = (r % 2 ? 0.03 : -0.03); s.userData.home = s.position.clone(); inside.add(s); }
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 4; r++) { const s = sachet(ids[(r + c * 2) % 4], false, true); s.scale.setScalar(0.72); s.position.set((c - 0.5) * 0.455, -0.17 + (r % 2) * 0.012, (r - 1.5) * 0.094); s.rotation.y = (r % 2 ? 0.03 : -0.03); s.userData.home = s.position.clone(); inside.add(s); }
     g.add(inside); g.userData.inside = inside;
   }
   g.add(lid); g.userData.lid = lid; g.userData.lidHome = lid.position.y; return shade(g);
@@ -65,20 +66,20 @@ export const CUP_R = 0.36, CUP_H = 0.44;
 const ceramic = () => once('cer', () => new THREE.MeshPhysicalMaterial({ map: T.glaze(), roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.16, envMapIntensity: 0.95 }));
 export function cup({ level = 0.82, saucer = true, handle = true } = {}) {
   const g = new THREE.Group(), R = CUP_R, H = CUP_H;
-  const out = []; for (let i = 0; i <= 28; i++) { const t = i / 28; out.push(V2(R * (0.56 + 0.44 * Math.pow(Math.sin(t * Math.PI * 0.5), 0.72)) + 0.0011 * Math.sin(t * 40), 0.03 + t * (H - 0.03))); }
-  const lip = [], rim = 0.013; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; lip.push(V2(R - rim + Math.cos(a) * rim, H + Math.sin(a) * rim)); }
-  const inn = []; for (let i = 28; i >= 0; i--) { const t = i / 28; inn.push(V2(Math.max(0.0001, (R - rim * 2) * Math.pow(Math.sin(t * Math.PI * 0.5), 0.5) * (0.45 + 0.55 * Math.pow(t, 0.25))), 0.055 + t * (H - 0.055))); }
-  const body = new THREE.Mesh(new THREE.LatheGeometry([V2(0.0001, 0.018), V2(R * 0.44, 0.018), V2(R * 0.46, 0), V2(R * 0.53, 0), V2(R * 0.545, 0.018), ...out, ...lip, ...inn], 96), ceramic()); g.add(body);
+  const out = []; for (let i = 0; i <= 22; i++) { const t = i / 22; out.push(V2(R * (0.56 + 0.44 * Math.pow(Math.sin(t * Math.PI * 0.5), 0.72)) + 0.0011 * Math.sin(t * 40), 0.03 + t * (H - 0.03))); }
+  const lip = [], rim = 0.013; for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI; lip.push(V2(R - rim + Math.cos(a) * rim, H + Math.sin(a) * rim)); }
+  const inn = []; for (let i = 22; i >= 0; i--) { const t = i / 22; inn.push(V2(Math.max(0.0001, (R - rim * 2) * Math.pow(Math.sin(t * Math.PI * 0.5), 0.5) * (0.45 + 0.55 * Math.pow(t, 0.25))), 0.055 + t * (H - 0.055))); }
+  const body = new THREE.Mesh(new THREE.LatheGeometry([V2(0.0001, 0.018), V2(R * 0.44, 0.018), V2(R * 0.46, 0), V2(R * 0.53, 0), V2(R * 0.545, 0.018), ...out, ...lip, ...inn], 72), ceramic()); g.add(body);
   if (handle) {
     const p = new THREE.CatmullRomCurve3([[R * 0.86, H * 0.86], [R * 1.22, H * 0.92], [R * 1.44, H * 0.7], [R * 1.33, H * 0.4], [R * 0.84, H * 0.28]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-    const h = new THREE.Mesh(new THREE.TubeGeometry(p, 48, 0.03, 18), ceramic()); h.scale.z = 1.35; g.add(h);
+    const h = new THREE.Mesh(new THREE.TubeGeometry(p, 36, 0.03, 14), ceramic()); h.scale.z = 1.35; g.add(h);
   }
-  const coffee = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshPhysicalMaterial({ map: T.crema(), roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1 }));
+  const coffee = new THREE.Mesh(new THREE.CircleGeometry(1, 72), new THREE.MeshPhysicalMaterial({ map: T.crema(), roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1 }));
   coffee.rotation.x = -Math.PI / 2; g.add(coffee); g.userData.coffee = coffee;
   g.userData.setLevel = (l) => { coffee.visible = l > 0.02; const t = Math.max(0.05, l), r = (R - rim * 2) * Math.pow(Math.sin(t * Math.PI * 0.5), 0.5) * (0.45 + 0.55 * Math.pow(t, 0.25)); coffee.position.y = 0.055 + t * (H - 0.055); coffee.scale.setScalar(r + 0.002); };
   g.userData.setLevel(level);
   if (saucer) {
-    const s = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 0.012], [0.2, 0.012], [0.21, 0], [0.25, 0], [0.26, 0.012], [0.42, 0.035], [0.6, 0.072], [0.612, 0.08], [0.6, 0.087], [0.42, 0.052], [0.25, 0.034], [0.232, 0.028], [0.0001, 0.026]].map(([x, y]) => V2(x, y)), 96), ceramic());
+    const s = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 0.012], [0.2, 0.012], [0.21, 0], [0.25, 0], [0.26, 0.012], [0.42, 0.035], [0.6, 0.072], [0.612, 0.08], [0.6, 0.087], [0.42, 0.052], [0.25, 0.034], [0.232, 0.028], [0.0001, 0.026]].map(([x, y]) => V2(x, y)), 72), ceramic());
     g.add(s); [...g.children].forEach((c) => c !== s && (c.position.y += 0.027)); const L = g.userData.setLevel; g.userData.setLevel = (l) => { L(l); coffee.position.y += 0.027; }; g.userData.setLevel(level);
   }
   return shade(g);
@@ -86,9 +87,9 @@ export function cup({ level = 0.82, saucer = true, handle = true } = {}) {
 
 export const steel = () => once('steel', () => new THREE.MeshStandardMaterial({ color: '#cbb79a', metalness: 1, roughness: 0.24, envMapIntensity: 1.3 }));
 export function spoon() {
-  const g = new THREE.Group(), b = new THREE.SphereGeometry(0.1, 40, 24, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5); b.scale(0.72, 0.36, 1.1);
+  const g = new THREE.Group(), b = new THREE.SphereGeometry(0.1, 30, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5); b.scale(0.72, 0.36, 1.1);
   const m = steel().clone(); m.side = THREE.DoubleSide; const bowl = new THREE.Mesh(b, m);
-  const c = new THREE.CatmullRomCurve3([[0, 0, 0.105], [0, 0.02, 0.16], [0, 0.045, 0.3], [0, 0.03, 0.6], [0, 0.045, 0.82]].map((p) => new THREE.Vector3(...p))), h = new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.016, 10), m);
+  const c = new THREE.CatmullRomCurve3([[0, 0, 0.105], [0, 0.02, 0.16], [0, 0.045, 0.3], [0, 0.03, 0.6], [0, 0.045, 0.82]].map((p) => new THREE.Vector3(...p))), h = new THREE.Mesh(new THREE.TubeGeometry(c, 28, 0.016, 8), m);
   h.scale.x = 1.5; g.add(bowl, h); return shade(g);
 }
 
@@ -104,8 +105,8 @@ export const scatter = (cx, cz, sx, sz, y = 0, size = 0.02) => (o, i, r) => { co
 
 export function tin(id) {
   const g = new THREE.Group(), a = T.packArt(id, 'front'), rep = (t) => { const k = t.clone(); k.wrapS = THREE.RepeatWrapping; k.repeat.set(2, 1); k.needsUpdate = true; return k; };
-  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1, 96, 1, true), new THREE.MeshPhysicalMaterial({ map: rep(a.map), roughnessMap: rep(a.orm), metalnessMap: rep(a.orm), roughness: 1, metalness: 1, normalMap: T.board(), normalScale: V2(0.2, 0.2) })); wrap.position.y = 0.54; wrap.rotation.y = Math.PI * 0.75;
-  const lid = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 1.17], [0.38, 1.17], [0.405, 1.165], [0.43, 1.15], [0.436, 1.13], [0.436, 1.05], [0.43, 1.04], [0.42, 1.04]].map((p) => V2(...p)), 96), steel()), foot = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 0], [0.42, 0], [0.43, 0.008], [0.43, 0.035], [0.42, 0.042]].map((p) => V2(...p)), 96), steel());
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1, 72, 1, true), new THREE.MeshPhysicalMaterial({ map: rep(a.map), roughnessMap: rep(a.orm), metalnessMap: rep(a.orm), roughness: 1, metalness: 1, normalMap: T.board(), normalScale: V2(0.2, 0.2) })); wrap.position.y = 0.54; wrap.rotation.y = Math.PI * 0.75;
+  const lid = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 1.17], [0.38, 1.17], [0.405, 1.165], [0.43, 1.15], [0.436, 1.13], [0.436, 1.05], [0.43, 1.04], [0.42, 1.04]].map((p) => V2(...p)), 72), steel()), foot = new THREE.Mesh(new THREE.LatheGeometry([[0.0001, 0], [0.42, 0], [0.43, 0.008], [0.43, 0.035], [0.42, 0.042]].map((p) => V2(...p)), 72), steel());
   g.add(wrap, lid, foot); return shade(g);
 }
 export function contact(w, d, o = 0.55) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: T.contact(), alphaMap: null, transparent: true, opacity: o, depthWrite: false, color: '#0a0503' })); m.rotation.x = -Math.PI / 2; m.position.y = 0.003; m.userData.noShadow = true; m.renderOrder = 1; return m; }

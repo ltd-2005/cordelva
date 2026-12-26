@@ -16,10 +16,11 @@ const font = (ctx, px, wght = 500, stretch = 'normal', ls = 0, narrow = false) =
 
 /* Printed artwork. Every element is drawn twice: colour, and an ORM map
    (green = roughness, blue = metalness) so the foil really behaves like foil. */
-export function packArt(id, kind, scale = 1) {
+const ART = matchMedia('(pointer: coarse)').matches ? 0.65 : 0.8; // print size: 820 px wide on computers, 666 on phones
+export function packArt(id, kind, scale = ART) {
   const b = BLENDS[id];
   const [w, h] = { sachet: [1024, 1568], front: [1024, 1330], side: [480, 1330], top: [1024, 480] }[kind];
-  const [c, x] = cv(w * scale, h * scale), [o, y] = cv(w * scale, h * scale);
+  const W = Math.round(w * scale), H = Math.round(h * scale), [c, x] = cv(W, H), [o, y] = cv(W, H);
   x.scale(scale, scale); y.scale(scale, scale);
   const paper = kind === 'sachet' ? 'rgb(0,112,30)' : 'rgb(0,172,0)', FOIL = 'rgb(0,66,255)', INK = kind === 'sachet' ? 'rgb(0,122,18)' : 'rgb(0,150,0)';
   const both = (fn, col, orm) => { x.fillStyle = x.strokeStyle = col; fn(x); if (orm) { y.fillStyle = y.strokeStyle = orm; fn(y); } };

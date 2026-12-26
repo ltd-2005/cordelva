@@ -1,0 +1,29 @@
+{
+  "type": "module",
+  "name": "cordelva",
+  "version": "1.0.0",
+  "description": "Cordelva, a fictional premium instant coffee brand",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "photos": "node scripts/photos.mjs",
+    "placeholders": "node scripts/placeholders.mjs",
+    "prompts": "node scripts/prompts.mjs",
+    "audit": "node scripts/audit.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/archivo-narrow": "^6.0.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
+    "three": "^0.188.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "vite": "^8.4.6"
+  }
+}

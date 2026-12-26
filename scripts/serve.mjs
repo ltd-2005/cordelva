@@ -1,0 +1,4 @@
+// Small static server with gzip, for the checks. Usage: node scripts/serve.mjs [folder=dist] [port=5200]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
+const [dir = 'dist', port = 5200] = process.argv.slice(2), root = path.resolve(dir), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2' };
+http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } const e = path.extname(f).slice(1), z = /html|js|css/.test(e), b = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[e] || 'application/octet-stream', 'cache-control': 'max-age=600', ...(z ? { 'content-encoding': 'gzip' } : {}) }); r.end(z ? zlib.gzipSync(b) : b); }).listen(+port, '127.0.0.1');

@@ -73,8 +73,10 @@ export function brew() {
 /* FOUR BLENDS: one sachet per panel; the active one lifts and turns. */
 export function row(ids = ORDER) {
   const scene = new THREE.Scene(), camera = cam(20, [0, 0, 8], [0, 0, 0]); camera.isOrthographicCamera; const items = ids.map((id) => { const s = M.sachet(id); scene.add(s); s.userData.k = 0; return s; });
-  sun(scene, [-3, 4, 7], [0, 0, 0], { i: 4.4, angle: 0.5, soft: 5 }); const rim = new THREE.DirectionalLight('#ffd9ae', 2.2); rim.position.set(4, 2, -2); scene.add(rim);
-  return { scene, camera, envI: 0.75, items, centers: null, active: -1, vertical: false, get busy() { return this.moving; },
+  sun(scene, [-3, 4, 7], [0, 0, 0], { i: 4.4, angle: 0.5, soft: 5 }).castShadow = false; // nothing here for a shadow to fall on
+  const rim = new THREE.DirectionalLight('#ffd9ae', 2.2); rim.position.set(4, 2, -2); scene.add(rim);
+  return { scene, camera, envI: 0.75, items, centers: null, active: -1, view: null, fit(a, w, h) { if (this.view) camera.setViewOffset(...this.view, w, h); }, // the canvas covers only the part of the panels the sachets move in
+    get busy() { return this.moving; },
     update(t, dt, s) {
       const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * 8, vw = vh * camera.aspect; this.moving = false; const f = 1 - Math.pow(0.88, dt * 60);
       items.forEach((o, i) => { const c = (this.centers || ids.map((_, j) => ({ x: (j + 0.5) / ids.length, y: 0.5, s: 1 })))[i], on = this.active === i ? 1 : 0; o.userData.k += (on - o.userData.k) * f; if (Math.abs(on - o.userData.k) > 0.003) this.moving = true; const k = o.userData.k, tx = (c.x - 0.5) * vw, ty = (0.5 - c.y) * vh;
